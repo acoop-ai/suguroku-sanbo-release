@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; connect-src 'self' https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; style-src 'self'; frame-src https://accounts.google.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>スグロク 会議の参謀</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="mitsubachi.css?v=0.4.1">
+<link rel="stylesheet" href="styles.css?v=5.0.0">
+</head>
+<body>
+<header class="top">
+  <button type="button" class="hb menu" id="menu" aria-controls="side" aria-expanded="false" aria-label="目次" title="目次">☰</button>
+  <div class="navs">
+    <button type="button" class="hb" id="back" disabled title="ひとつ前に見ていた所へ戻る" aria-label="ひとつ前に戻る">←<span class="mid"> 戻る</span></button>
+    <button type="button" class="hb" id="toTop" title="いちばん上へ" aria-label="TOP（いちばん上へ）">↑<span class="mid"> TOP</span></button>
+    <button type="button" class="hb toguide" id="toGuide" hidden>← <span class="mid">利用ガイドに</span>戻る</button>
+  </div>
+  <div class="name"><span class="mark" aria-hidden="true"></span>スグロク<span class="sub">会議の参謀</span></div>
+  <div class="hright">
+    <span class="savest" id="save" role="status" aria-live="polite"></span>
+    <span class="who" id="who"></span>
+    <button type="button" class="hb" id="logout" hidden><span class="mid">ログアウト</span><span class="sho" aria-hidden="true">出る</span></button>
+    <button type="button" class="hb guidebtn" id="guideBtn" aria-haspopup="dialog" title="利用ガイド" aria-label="利用ガイド">？<span class="mid"> 利用ガイド</span></button>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="side" id="side" aria-label="画面の目次">
+    <h2>画面</h2>
+    <div class="tree" id="tree"></div>
+    <div id="sideAg" hidden><h2>次第</h2><ol class="ag" id="agList"></ol></div>
+    <div id="sideTp" hidden><h2>話題</h2><div class="parts" id="tpList"></div></div>
+    <div class="mbpick" id="mbPick"></div>
+    <p class="ver" id="verLine"></p>
+  </nav>
+
+  <main id="main">
+    <!-- 1 始める -->
+    <section class="scr" id="scr-start" hidden aria-labelledby="h-start">
+      <h1 class="vh" id="h-start">始める</h1>
+      <div class="notice" id="resumeBox" hidden></div>
+      <div class="sgrid">
+        <div class="card login" id="loginBox" hidden>
+          <p><b>会議を始めるには、会社の Google でログインします。</b></p>
+          <div id="accounts"></div>
+          <p class="err" id="loginErr" role="alert"></p>
+        </div>
+        <div class="card" id="setBox">
+          <h2 id="stepScene"><span class="stepno">1</span>場面を選ぶ</h2>
+          <div class="scenes" id="scenes" role="radiogroup" aria-labelledby="stepScene"></div>
+          <h2><span class="stepno opt">＋</span>次第と時間<small>あれば</small></h2>
+          <div class="agrow">
+            <textarea id="agenda" rows="2" maxlength="4000" placeholder="議題を1行に1つ（次第をそのまま貼れます）" aria-label="次第（議題を1行に1つ）"></textarea>
+            <label class="fld">予定の時間<select id="plan"><option value="0">決めない</option><option value="30">30 分</option><option value="60">1 時間</option><option value="90">1 時間 30 分</option><option value="120">2 時間</option><option value="180">3 時間</option></select></label>
+          </div>
+          <h2><span class="stepno">2</span>参加者に伝える<small>社外の方には了承も</small></h2>
+          <label class="tell" id="tellBox"><input type="checkbox" id="tell"><span>「録音して、AI が助言を作ります」と参加者に伝えました</span></label>
+          <div class="mic" id="micBox" hidden>
+            <span class="lv" id="micLv" role="img" aria-label="マイクの音の大きさ"><i></i></span>
+            <span id="micMsg" role="status"></span>
+            <select id="micSel" aria-label="マイクを選ぶ" hidden></select>
+          </div>
+          <div class="go"><span class="stepno">3</span><button type="button" class="btn pri xl" id="startBtn" disabled>録音を始める</button><span class="hint" id="startHint" role="status"></span></div>
+        </div>
+        <div class="scol">
+          <div class="card" id="demoCard">
+            <h2>見本の会議<small>マイクも AI も使いません</small></h2>
+            <div class="demos" id="demos"></div>
+          </div>
+          <div class="card" id="pastBox" hidden>
+            <h2>この端末の会議<small>14 日で自動で消えます</small></h2>
+            <div class="past" id="past"></div>
+          </div>
+          <details class="card" id="useBox" hidden>
+            <summary>使った量（管理者だけ）</summary>
+            <div class="tw"><table class="tb" id="useTb"><thead><tr><th scope="col">日</th><th scope="col">分</th><th scope="col">人</th></tr></thead><tbody></tbody></table></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 会議中 -->
+    <section class="scr" id="scr-live" hidden aria-labelledby="h-live">
+      <h1 class="vh" id="h-live">会議中</h1>
+      <div class="mbar" id="mbar">
+        <div class="demobar" id="demoBar" hidden role="group" aria-label="見本の会議の再生">
+          <b>見本</b><span id="demoName"></span>
+          <span class="seg" id="demoX" role="radiogroup" aria-label="速さ"><button type="button" role="radio" data-x="1">1 倍</button><button type="button" role="radio" data-x="4">4 倍</button><button type="button" role="radio" data-x="10">10 倍</button></span>
+          <button type="button" class="btn sm" id="demoStop">止める</button><button type="button" class="btn sm" id="demoAgain">最初から</button>
+          <span class="look" id="demoLook"></span>
+        </div>
+        <div class="mrow">
+          <span class="rec" id="rec"><i aria-hidden="true"></i><span id="recTx">録音中</span></span>
+          <span class="clock" id="clock">0:00</span><span class="left" id="left"></span>
+          <span class="lv" id="lv" role="img" aria-label="マイクの音の大きさ"><i></i></span>
+          <span class="st" id="st" role="status"></span>
+          <div class="acts">
+            <button type="button" class="btn pri" id="askNow">いま助言</button>
+            <button type="button" class="btn" id="bigBtn">大きく映す</button>
+            <span class="ends"><button type="button" class="btn end" id="endBtn">会議を終える</button><span class="sure" id="sure" hidden>終えますか？<button type="button" class="btn pri" id="endYes">終える</button><button type="button" class="btn" id="endNo">続ける</button></span></span>
+          </div>
+        </div>
+        <div id="notices"></div>
+      </div>
+      <div class="lgrid">
+        <div class="lmain">
+          <div class="cardsH"><h2>参謀の助言</h2><span class="seg" id="fine" role="radiogroup" aria-label="細かさ"></span></div>
+          <div class="cards" id="cards"></div>
+          <details class="rest" id="waitBox" hidden><summary></summary><div class="rows"></div></details>
+          <details class="rest" id="laterBox" hidden><summary></summary><div class="rows"></div></details>
+          <details class="rest" id="txBox"><summary>文字起こし</summary><div class="tx" id="tx"></div></details>
+        </div>
+        <aside class="ledger" id="ledger" aria-label="決まったこと・まだ決まっていないこと"></aside>
+      </div>
+    </section>
+
+    <!-- 3 まとめ -->
+    <section class="scr" id="scr-sum" hidden aria-labelledby="h-sum">
+      <h1 class="vh" id="h-sum">まとめ</h1>
+      <div class="sumh" id="sumH">
+        <input id="sumTitle" maxlength="60" aria-label="会議の名前">
+        <span class="meta" id="sumMeta"></span>
+        <div class="acts" id="sumOut">
+          <button type="button" class="btn pri" id="copyBtn">コピー</button>
+          <button type="button" class="btn" id="wordBtn">Word で保存</button>
+          <button type="button" class="btn" id="audioBtn">録音を保存</button>
+          <span class="ends"><button type="button" class="btn" id="delBtn">端末から消す</button><span class="sure" id="delSure" hidden>消すと戻せません<button type="button" class="btn end" id="delYes">消す</button><button type="button" class="btn" id="delNo">やめる</button></span></span>
+        </div>
+      </div>
+      <div id="sumWait"></div>
+      <div id="sumBody"></div>
+      <details class="rest" id="sumTxBox"><summary>文字起こし</summary><div class="tx" id="sumTx"></div></details>
+    </section>
+  </main>
+</div>
+<footer class="ai">生成物の作成にAIを利用しています。</footer>
+
+<div class="big" id="big" hidden role="dialog" aria-modal="true" aria-label="大きく映す">
+  <div class="bigtop"><span id="bigTopic"></span><span id="bigClock"></span><button type="button" class="btn" id="bigClose">閉じる</button></div>
+  <div class="bigcards" id="bigCards"></div>
+  <div class="bigfoot" id="bigFoot"></div>
+</div>
+<div class="veil" id="mbVeil" hidden></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<dialog class="guide" id="gd" aria-labelledby="gdT">
+  <div class="gh"><h2 id="gdT">スグロク利用ガイド</h2><button type="button" class="hb" id="gdClose">閉じる</button></div>
+  <div class="gw"><nav class="gtoc" id="gtoc" aria-label="ガイドの目次"></nav><div class="gbody" id="gbody" tabindex="0"></div></div>
+</dialog>
+
+<script src="config.js"></script>
+<script src="mitsubachi.js?v=0.4.1"></script>
+<script src="login.js?v=5.0.0"></script>
+<script src="scenes.js?v=5.0.0"></script>
+<script src="ledger.js?v=5.0.0"></script>
+<script src="engine.js?v=5.0.0"></script>
+<script src="audio.js?v=5.0.0"></script>
+<script src="store.js?v=5.0.0"></script>
+<script src="gate.js?v=5.0.0"></script>
+<script src="demo_meetings.js?v=5.0.0"></script>
+<script src="demo.js?v=5.0.0"></script>
+<script src="docx.js?v=5.0.0"></script>
+<script src="ui.js?v=5.0.0"></script>
+<script src="live.js?v=5.0.0"></script>
+<script src="sum.js?v=5.0.0"></script>
+<script src="app.js?v=5.0.0"></script>
+</body>
+</html>
